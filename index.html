@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ID Master Pro - Glow Edition</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        
+        body { 
+            background: radial-gradient(circle at 10% 20%, rgba(0, 163, 203, 0.45) 0%, rgba(0, 163, 203, 0) 48%),
+                        radial-gradient(circle at 90% 80%, rgba(0, 77, 64, 0.35) 0%, rgba(0, 77, 64, 0) 48%),
+                        linear-gradient(135deg, #e0f2f1 0%, #b2dfdb 100%);
+            background-attachment: fixed;
+            margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; min-height: 100vh; overflow-x: hidden; 
+        }
+        
+        /* Glow Login Style */
+        #loginOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #01010a; display: flex; justify-content: center; align-items: center; z-index: 9999; overflow: hidden; }
+        #loginOverlay::before, #loginOverlay::after { content: ''; position: absolute; width: 400px; height: 400px; filter: blur(100px); opacity: 0.2; }
+        #loginOverlay::before { background: #ff00ff; top: 10%; right: 10%; animation: floatGlow 10s infinite alternate; }
+        #loginOverlay::after { background: #00ffff; bottom: 10%; left: 10%; animation: floatGlow 12s infinite alternate-reverse; }
+        @keyframes floatGlow { 0% { transform: translate(0,0); } 100% { transform: translate(50px, 50px); } }
+        .login-box { position: relative; background: rgba(15, 15, 25, 0.85); padding: 45px; border-radius: 20px; width: 420px; text-align: center; z-index: 1; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+        .login-box::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: conic-gradient(transparent, transparent, transparent, #ff00ff, #00ffff); animation: rotateGlow 4s linear infinite; z-index: -2; }
+        .login-box::after { content: ''; position: absolute; inset: 3px; background: #0a0a12; border-radius: 17px; z-index: -1; }
+        @keyframes rotateGlow { 100% { transform: rotate(360deg); } }
+        .login-box h3 { color: #00ffff; margin-bottom: 25px; font-size: 22px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+        .login-box input { width: 100%; padding: 14px; margin: 10px 0; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; background: rgba(255,255,255,0.05); color: #fff; }
+        .btn-login { background: linear-gradient(90deg, #ff00ff, #00ffff); color: #000; border: none; padding: 14px; border-radius: 8px; cursor: pointer; font-weight: 900; width: 100%; margin-top: 15px; text-transform: uppercase; }
+
+        .btn { background: linear-gradient(135deg, #00897b 0%, #004d40 100%); color: white; border: none; padding: 14px 28px; border-radius: 12px; cursor: pointer; font-weight: bold; margin-top: 15px; transition: 0.3s; width: 100%; }
+        #mainContent { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(15px); padding: 35px; border-radius: 25px; width: 100%; max-width: 1250px; margin: 80px 20px 100px 20px; display: none; }
+        .logout-wrap { position: fixed; top: 20px; right: 20px; z-index: 1000; display: none; gap: 15px; align-items: center; background: rgba(255,255,255,0.8); padding: 8px 15px; border-radius: 50px; border: 1px solid rgba(255,255,255,0.6); }
+
+        /* --- CARD STYLE (AS PER ORIGINAL) --- */
+        .id-card { width: 90mm; height: 140mm; background-color: #ffffff !important; border: 1.5pt solid #000 !important; position: relative; overflow: hidden; border-radius: 8px; margin: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        
+        .card-flow-container { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; padding-top: 3mm; z-index: 10; }
+        
+        .header-content { width: 100%; text-align: center; margin-bottom: 0.5mm; }
+        .logo-box { width: 17mm; height: 17mm; margin: 0 auto 1.5mm auto; background: white; border-radius: 50%; padding: 1mm; display: flex; align-items: center; justify-content: center; border: 1px solid #ccc; overflow: hidden; }
+        .logo-img { width: 100%; height: 100%; object-fit: contain; }
+        
+        .card-inner { width: 100%; text-align: center; padding: 0 3mm; margin-top: 0mm; }
+        .photo-preview { width: 23mm; height: 27mm; border: 1px solid #ccc; object-fit: cover; margin-bottom: 1.2mm; background: #f0f0f0; } 
+        
+        .display-name { font-size: 10.5pt; font-weight: bold; text-transform: uppercase; margin-bottom: 1.2mm; color: #000; }
+        
+        .id-badge-wrap { display: inline-flex; align-items: center; justify-content: center; font-weight: bold; padding: 0 4mm; height: 5mm; border-radius: 1mm; margin-bottom: 1.5mm; line-height: 1; }
+        
+        .sig-box { position: absolute; bottom: 6mm; text-align: center; z-index: 10; } 
+        .sig-box img { max-height: 8mm; display: block; margin: 0 auto; }
+        .sig-line { font-size: 7pt; border-top: 1.1pt solid #000 !important; padding-top: 1px; width: 22mm; margin: 0 auto; color: #000; white-space: nowrap; }
+        
+        .back-body { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 40px; position: relative; }
+        .qr-wrap { margin-top: 25px; display: flex; flex-direction: column; align-items: center; z-index: 10; }
+        .info-table { width: 94%; border-collapse: collapse; margin-left: 6.5mm; text-align: left; }
+        .lbl { width: 34%; white-space: nowrap; font-weight: normal; vertical-align: top; }
+        
+        .config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; padding: 15px; margin-bottom: 10px; }
+        .input-box { width: 100%; padding: 6px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; }
+        .tab-btn { padding: 12px 20px; cursor: pointer; border: none; background: rgba(0,0,0,0.05); border-radius: 8px; font-weight: bold; font-size: 13px; }
+        .tab-btn.active { background: #00665e; color: white; }
+        .panel { display: none; padding: 20px; border-radius: 12px; }
+        .panel.active { display: block; }
+
+        @media screen { 
+            .page-wrapper { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; margin-bottom: 50px; padding: 10px; border: 1px dashed rgba(0,0,0,0.2); } 
+        }
+
+        /* --- UPDATED PRINT STYLE FOR 8 CARDS ON A4 LANDSCAPE --- */
+        @media print { 
+            @page { size: A4 landscape; margin: 5mm; } 
+            html, body { width: 297mm; height: 210mm; background: white !important; margin: 0; padding: 0; overflow: visible; } 
+            .no-print-area, .logout-wrap { display: none !important; } 
+            .page-wrapper { 
+                display: grid !important; 
+                grid-template-columns: repeat(4, 1fr); /* 4 Columns */
+                grid-template-rows: repeat(2, 1fr);    /* 2 Rows */
+                gap: 2mm; 
+                width: 290mm;
+                height: 200mm;
+                justify-items: center;
+                align-items: center;
+                page-break-after: always; 
+            } 
+            .id-card { 
+                zoom: 0.72; /* Scaling to fit the design into 8 cards per page without changing code */
+                border: 1pt solid #000 !important; 
+                -webkit-print-color-adjust: exact; 
+                print-color-adjust: exact; 
+            } 
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loginOverlay">
+        <div class="login-box">
+            <h3 id="loginTitle">System Login</h3>
+            <input type="text" id="loginUser" placeholder="Username / ID">
+            <input type="password" id="loginPass" placeholder="Password">
+            <button class="btn-login" onclick="handleLogin()">Access System</button>
+        </div>
+    </div>
+
+    <div class="logout-wrap" id="logoutWrap">
+        <span id="welcomeMsg" style="font-weight: bold; color: #00665e;"></span>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+
+    <div id="mainContent" class="no-print-area">
+        <h2 style="text-align:center; color:#004d40;">ID Master Pro - Waterdrop Edition</h2>
+        
+        <div class="config-grid">
+            <h4>1. Global Styling & Typography</h4>
+            <div class="config-item"><label>College Name:</label><input type="text" id="cfgName" class="input-box" value="Gurudayal Government College, Kishoreganj"></div>
+            <div class="config-item"><label>Col. Name Size(pt):</label><input type="number" id="cfgNSz" class="input-box" value="10.2" step="0.1"></div>
+            <div class="config-item"><label>Col. Name Color:</label><input type="color" id="cfgNCl" class="input-box" value="#005b52"></div>
+            <div class="config-item"><label>Address:</label><input type="text" id="cfgAddr" class="input-box" value="Harua, Kishoreganj Sadar, Kishoreganj"></div>
+            <div class="config-item"><label>Addr. Size(pt):</label><input type="number" id="cfgASz" class="input-box" value="7.2" step="0.1"></div>
+            <div class="config-item"><label>Addr. Color:</label><input type="color" id="cfgACl" class="input-box" value="#333333"></div>
+            
+            <div class="config-item"><label>Dept Name:</label><input type="text" id="cfgDept" class="input-box" value="Accounting"></div>
+            <div class="config-item"><label>Dept Size(pt):</label><input type="number" id="cfgDSz" class="input-box" value="8.5" step="0.1"></div>
+            <div class="config-item"><label>Dept Color:</label><input type="color" id="cfgDCl" class="input-box" value="#005b52"></div>
+
+            <div class="config-item"><label>Badge BG Color:</label><input type="color" id="cfgBCl" class="input-box" value="#004d40"></div>
+            <div class="config-item"><label>Badge Text Color:</label><input type="color" id="cfgBTCl" class="input-box" value="#ffffff"></div>
+            <div class="config-item"><label>Badge Text Size(pt):</label><input type="number" id="cfgBTSz" class="input-box" value="10" step="0.5"></div>
+            <div class="config-item"><label>Info Font Size(pt):</label><input type="number" id="cfgISz" class="input-box" value="9.2" step="0.1"></div>
+            
+            <div class="config-item"><label>Return Text (Back):</label><input type="text" id="cfgRT" class="input-box" value="If found, please return to..."></div>
+            <div class="config-item"><label>Return Size(pt):</label><input type="number" id="cfgRTSz" class="input-box" value="18"></div>
+            <div class="config-item"><label>Return Color:</label><input type="color" id="cfgRTCl" class="input-box" value="#00665e"></div>
+            <div class="config-item"><label>Contact (Back):</label><input type="text" id="cfgCont" class="input-box" value="Contact: 01309-110496"></div>
+            
+            <div class="config-item"><label>Design Mode:</label>
+                <select id="designMode" class="input-box" onchange="toggleEngineSettings()">
+                    <option value="flat">Flat Design Mode</option>
+                    <option value="custom" selected>Custom Emerald Mode</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="engineFlat" class="config-grid" style="display:none; border: 2px solid #ccc;">
+            <h4>2. Flat Design Engine Settings</h4>
+            <div class="config-item"><label>F-Top H(mm):</label><input type="number" id="fFT" class="input-box" value="40"></div>
+            <div class="config-item"><label>F-Top Color:</label><input type="color" id="fFTC" class="input-box" value="#00665e"></div>
+            <div class="config-item"><label>F-Bottom H(mm):</label><input type="number" id="fFB" class="input-box" value="11"></div>
+            <div class="config-item"><label>F-Bottom Color:</label><input type="color" id="fFBC" class="input-box" value="#00665e"></div>
+            <div class="config-item"><label>B-Top H(mm):</label><input type="number" id="fBT" class="input-box" value="25"></div>
+            <div class="config-item"><label>B-Top Color:</label><input type="color" id="fBTC" class="input-box" value="#00665e"></div>
+            <div class="config-item"><label>B-Bottom H(mm):</label><input type="number" id="fBB" class="input-box" value="40"></div>
+            <div class="config-item"><label>B-Bottom Color:</label><input type="color" id="fBBC" class="input-box" value="#00665e"></div>
+        </div>
+
+        <div id="engineCustom" class="config-grid" style="border: 2px solid #00665e;">
+            <h4>2. Custom Emerald Engine Settings</h4>
+            <div class="config-item"><label>F-Top H(mm):</label><input type="number" id="cFT" class="input-box" value="43"></div>
+            <div class="config-item"><label>F-Top Color:</label><input type="color" id="cFTC" class="input-box" value="#00665e"></div>
+            <div class="config-item"><label>F-Bottom H(mm):</label><input type="number" id="cFB" class="input-box" value="11"></div>
+            <div class="config-item"><label>F-Bottom Color:</label><input type="color" id="cFBC" class="input-box" value="#00665e"></div>
+            <div class="config-item"><label>B-Top H(mm):</label><input type="number" id="cBT" class="input-box" value="40"></div>
+            <div class="config-item"><label>B-Top Color:</label><input type="color" id="cBTC" class="input-box" value="#00665e"></div>
+            <div class="config-item"><label>B-Bottom H(px):</label><input type="number" id="cBB" class="input-box" value="150"></div>
+            <div class="config-item"><label>B-Bottom Color:</label><input type="color" id="cBBC" class="input-box" value="#00665e"></div>
+        </div>
+
+        <div class="tab-nav">
+            <button class="tab-btn active" onclick="switchTab('p1', this)">1. Upload Files</button>
+            <button class="tab-btn" onclick="switchTab('p2', this)">2. Bulk Generate</button>
+            <button class="tab-btn" onclick="switchTab('p3', this)">3. Manual Add</button>
+        </div>
+
+        <div id="p1" class="panel active">
+            <div class="config-grid">
+                <div class="config-item"><label>Logo:</label><input type="file" onchange="loadAsset(this,'logo')"></div>
+                <div class="config-item"><label>Principal Sig:</label><input type="file" onchange="loadAsset(this,'sig')"></div>
+                <div class="config-item"><label>Dept Head Sig:</label><input type="file" onchange="loadAsset(this,'deptSig')"></div>
+                <div class="config-item"><label>Photos Folder:</label><input type="file" webkitdirectory multiple onchange="loadPhotos(event)"></div>
+                <div class="config-item"><label>Excel File:</label><input type="file" accept=".xlsx, .xls" onchange="loadExcel(event)"></div>
+            </div>
+        </div>
+
+        <div id="p2" class="panel">
+            <div style="display: flex; gap: 10px; align-items: flex-end;">
+                <div style="flex: 1;"><label style="font-size: 11px; font-weight: bold;">Start Roll:</label><input type="number" id="sR" class="input-box"></div>
+                <div style="flex: 1;"><label style="font-size: 11px; font-weight: bold;">End Roll:</label><input type="number" id="eR" class="input-box"></div>
+                <button class="btn" style="width:auto; margin:0;" onclick="genBulk()">Generate Range</button>
+                <button class="btn" style="width:auto; margin:0; background: #FF9800;" onclick="genAll()">Generate All from Excel</button>
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <button class="btn" style="background:#2196F3; flex: 1;" onclick="window.print()">Print Cards</button>
+                <button class="btn" style="background:red; flex: 1;" onclick="resetData()">Clear All Cards</button>
+            </div>
+        </div>
+
+        <div id="p3" class="panel">
+            <div class="config-grid">
+                <input type="text" id="mN" class="input-box" placeholder="Name">
+                <input type="text" id="mR" class="input-box" placeholder="Class Roll">
+                <input type="text" id="mDept" class="input-box" placeholder="Department">
+                <input type="text" id="mS" class="input-box" placeholder="Session">
+            </div>
+            <button class="btn" onclick="genManual()">Add Manual Card</button>
+        </div>
+    </div>
+
+    <div id="allCards"></div>
+
+    <script>
+        let logoD = "https://upload.wikimedia.org/wikipedia/en/3/3a/Gurudayal_Government_College_logo.png", sigD = "", deptSigD = "", excelDB = [], photoDB = {}, cardCount = 0, page = null;
+        let colOrder = [], headerLabelMap = {};
+
+        function handleLogin() { if(document.getElementById('loginUser').value==='mubaidul07' && document.getElementById('loginPass').value==='mubaidul4750') { sessionStorage.setItem('isLoggedIn', 'true'); showMain(); } else alert("Error!"); }
+        function showMain() { document.getElementById('loginOverlay').style.display='none'; document.getElementById('mainContent').style.display='block'; document.getElementById('logoutWrap').style.display='flex'; document.getElementById('welcomeMsg').innerText = "User: Admin"; }
+        function logout() { sessionStorage.clear(); window.location.reload(); }
+
+        function loadAsset(inp, type) { let rd = new FileReader(); rd.onload = (e) => { if(type=='logo') logoD = e.target.result; if(type=='sig') sigD = e.target.result; if(type=='deptSig') deptSigD = e.target.result; }; rd.readAsDataURL(inp.files[0]); }
+        function loadPhotos(e) { for(let f of e.target.files) { let r = f.name.split('.')[0].trim(); let rd = new FileReader(); rd.onload = (ex) => photoDB[r] = ex.target.result; rd.readAsDataURL(f); } alert("Photos Loaded"); }
+        
+        function loadExcel(e) { 
+            let rd = new FileReader(); rd.onload = (evt) => { 
+                let wb = XLSX.read(evt.target.result, {type:'binary'}); let sheet = wb.Sheets[wb.SheetNames[0]];
+                let range = XLSX.utils.decode_range(sheet['!ref']);
+                colOrder = []; headerLabelMap = {};
+                for(let C = range.s.c; C <= range.e.c; ++C) {
+                    let cell = sheet[XLSX.utils.encode_cell({r:range.s.r, c:C})];
+                    if(cell) { let orig = cell.v.toString(); let clean = orig.toLowerCase().replace(/[^a-z0-9]/g, ''); colOrder.push(clean); headerLabelMap[clean] = orig; }
+                }
+                excelDB = XLSX.utils.sheet_to_json(sheet).map(r => { 
+                    let c = {}; 
+                    for(let k in r) { 
+                        let v = r[k], key = k.toLowerCase().replace(/[^a-z0-9]/g, ''); 
+                        if ((key.includes('date') || key.includes('expiry') || key.includes('dob')) && typeof v === 'number') {
+                            v = new Date(Math.round((v - 25569) * 86400 * 1000)).toLocaleDateString('en-GB');
+                        }
+                        c[key] = v; 
+                    } 
+                    return c; 
+                }); alert("Excel Loaded."); 
+            }; rd.readAsBinaryString(e.target.files[0]); 
+        }
+
+        function genAll() {
+            if(excelDB.length === 0) return alert("Upload Excel First!");
+            excelDB.forEach(st => {
+                let roll = (st.classroll || st.roll || st.emsclassroll || "0").toString();
+                let photoRoll = (st.emsclassroll || st.classroll || st.roll || "0").toString();
+                render(st, roll, photoDB[photoRoll]);
+            });
+        }
+
+        function genBulk() { 
+            let s = parseInt(document.getElementById('sR').value), e = parseInt(document.getElementById('eR').value); 
+            for(let i=s; i<=e; i++) { 
+                let rStr = i.toString(); 
+                let st = excelDB.find(x => (x.classroll || x.roll || x.emsclassroll || '').toString() === rStr); 
+                if(st) {
+                    let roll = (st.classroll || st.roll || st.emsclassroll).toString();
+                    let photoRoll = (st.emsclassroll || st.classroll || st.roll).toString();
+                    render(st, roll, photoDB[photoRoll]); 
+                }
+            } 
+        }
+
+        function genManual() { 
+            let roll = document.getElementById('mR').value;
+            let st = { applicantname: document.getElementById('mN').value, classroll: roll, department: document.getElementById('mDept').value, session: document.getElementById('mS').value };
+            render(st, roll, photoDB[roll]);
+        }
+
+        function render(s, roll, photo) { 
+            // Changed: New page after 8 card faces (4 Students Front/Back)
+            if (cardCount % 8 === 0) { page = document.createElement('div'); page.className = 'page-wrapper'; document.getElementById('allCards').appendChild(page); } 
+            
+            let qid = "qr-" + Math.random().toString(36).substr(2, 9);
+            let mode = document.getElementById('designMode').value;
+            let g = { n: document.getElementById('cfgName').value, ns: document.getElementById('cfgNSz').value + 'pt', nc: document.getElementById('cfgNCl').value, a: document.getElementById('cfgAddr').value, as: document.getElementById('cfgASz').value + 'pt', ac: document.getElementById('cfgACl').value, dn: document.getElementById('cfgDept').value, dns: document.getElementById('cfgDSz').value + 'pt', dnc: document.getElementById('cfgDCl').value, is: document.getElementById('cfgISz').value + 'pt', bbc: document.getElementById('cfgBCl').value, btc: document.getElementById('cfgBTCl').value, bts: document.getElementById('cfgBTSz').value + 'pt', rt: document.getElementById('cfgRT').value, rtc: document.getElementById('cfgRTCl').value, rts: document.getElementById('cfgRTSz').value + 'pt', cont: document.getElementById('cfgCont').value }; 
+
+            let tableRows = ""; 
+            colOrder.forEach(key => { 
+                if(!['applicantname','name','studentname', 'emsclassroll'].includes(key)) { 
+                    let val = s[key]; if(val) tableRows += `<tr><td class="lbl">${headerLabelMap[key]}</td><td style="width:2%">:</td><td>${val}</td></tr>`; 
+                } 
+            });
+
+            let h_bg='', f_bg='', h2_bg='', f2_bg=''; 
+            if(mode === 'custom') {
+                let cFT = parseFloat(document.getElementById('cFT').value);
+                h_bg = `<div style="position:absolute; top:0; width:100%; height:${cFT}mm; background:#fff; z-index:1;"></div><div style="position:absolute; top:0; width:100%; height:${cFT}mm; background:${document.getElementById('cFTC').value}; opacity:0.35; clip-path:polygon(0 0, 100% 0, 100% 100%, 0% 50%); z-index:1;"></div><div style="position:absolute; top:0; width:100%; height:${cFT*0.9}mm; background:${document.getElementById('cFTC').value}; clip-path:polygon(0 0, 100% 0, 100% 45%, 0% 100%); z-index:2;"></div>`;
+                f_bg = `<div style="position:absolute; bottom:0; width:100%; height:${document.getElementById('cFB').value}mm; background:${document.getElementById('cFBC').value}; clip-path:ellipse(75% 85% at 50% 100%); z-index:1;"></div>`;
+                h2_bg = `<div style="position:absolute; top:0; width:100%; height:${document.getElementById('cBT').value}mm; background:${document.getElementById('cBTC').value}; z-index:1;"></div>`;
+                f2_bg = `<svg style="position:absolute; bottom:0; left:0; width:100%; height:${document.getElementById('cBB').value}px; z-index:1;" viewBox="0 0 400 150" preserveAspectRatio="none"><path d="M0 150 H400 V60 C300 20 150 150 0 80 Z" fill="${document.getElementById('cBBC').value}" opacity="0.3"/><path d="M0 150 H400 V80 C250 150 100 30 0 110 Z" fill="${document.getElementById('cBBC').value}"/></svg>`;
+            } else {
+                h_bg = `<div style="position:absolute; top:0; width:100%; height:${document.getElementById('fFT').value}mm; background:${document.getElementById('fFTC').value}; z-index:1;"></div>`;
+                f_bg = `<div style="position:absolute; bottom:0; width:100%; height:${document.getElementById('fFB').value}mm; background:${document.getElementById('fFBC').value}; z-index:1;"></div>`;
+                h2_bg = `<div style="position:absolute; top:0; width:100%; height:${document.getElementById('fBT').value}mm; background:${document.getElementById('fBTC').value}; z-index:1;"></div>`;
+                f2_bg = `<div style="position:absolute; bottom:0; width:100%; height:${document.getElementById('fBB').value}mm; background:${document.getElementById('fBBC').value}; z-index:1;"></div>`;
+            }
+
+            let html = `
+                <div class="id-card">
+                    ${h_bg}
+                    <div class="card-flow-container">
+                        <div class="header-content">
+                            <div class="logo-box"><img src="${logoD}" class="logo-img"></div>
+                            <div style="color:${g.nc}; font-size:${g.ns}; font-weight:bold;">${g.n}</div>
+                            <div style="color:${g.ac}; font-size:${g.as}; font-weight:600;">${g.a}</div>
+                            <div style="color:${g.dnc}; font-size:${g.dns}; font-weight:bold; margin-top:1px;">Department of ${g.dn}</div>
+                        </div>
+                        <div class="card-inner">
+                            <div class="id-badge-wrap" style="background:${g.bbc}; color:${g.btc}; font-size:${g.bts};">ID CARD</div><br>
+                            <img class="photo-preview" src="${photo || 'https://via.placeholder.com/100'}">
+                            <div class="display-name">${s.applicantname || 'STUDENT NAME'}</div>
+                            <table class="info-table" style="font-size:${g.is}; color:#111;">${tableRows}</table>
+                        </div>
+                    </div>
+                    <div class="sig-box" style="left: 5mm;"><div style="height:8mm">${sigD ? `<img src="${sigD}">` : ''}</div><div class="sig-line">Principal's Signature</div></div>
+                    <div class="sig-box" style="right: 5mm;"><div style="height:8mm">${deptSigD ? `<img src="${deptSigD}">` : ''}</div><div class="sig-line">Head of the Dept.</div></div>
+                    ${f_bg}
+                </div>
+                <div class="id-card">
+                    <div class="back-body">
+                        ${h2_bg}
+                        <div style="font-size:${g.rts}; font-weight:800; margin-bottom:15px; color:${g.rtc}; z-index:10;">${g.rt}</div>
+                        <div class="logo-box" style="margin-bottom:10px; z-index:10;"><img src="${logoD}" class="logo-img"></div>
+                        <div style="font-weight:bold; z-index:10; padding:0 3mm; color:${g.nc}; font-size:${g.ns}; text-align:center;">${g.n}</div>
+                        <div style="z-index:10; color:${g.ac}; font-size:${g.as}; text-align:center;">${g.a}</div>
+                        <div style="z-index:10; color:#333; font-size:11px;">${g.cont}</div>
+                        <div class="qr-wrap"><div id="${qid}"></div><div style="font-weight:bold; margin-top:5px; font-size:13px; color:#000;">${roll}</div></div>
+                        ${f2_bg}
+                    </div>
+                </div>`; 
+            page.insertAdjacentHTML('beforeend', html); 
+            new QRCode(document.getElementById(qid), { text: roll, width: 95, height: 95 }); 
+            cardCount += 2; // Incremented by 2 because Front and Back are added
+        }
+
+        function resetData() { document.getElementById('allCards').innerHTML = ''; cardCount = 0; }
+        function switchTab(id, btn) { document.querySelectorAll('.panel').forEach(p => p.classList.remove('active')); document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); document.getElementById(id).classList.add('active'); btn.classList.add('active'); }
+        function toggleEngineSettings() { let m = document.getElementById('designMode').value; document.getElementById('engineFlat').style.display = m==='flat'?'grid':'none'; document.getElementById('engineCustom').style.display = m==='custom'?'grid':'none'; }
+    </script>
+</body>
+</html>
+
